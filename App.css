@@ -1,0 +1,787 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap');
+
+:root {
+  --purple: #42116b;
+  --purple-dark: #210b38;
+  --purple-light: #7025a5;
+  --gold: #d6ad55;
+  --gold-light: #f4dfaa;
+  --white: #ffffff;
+  --background: #faf9fc;
+  --text: #292332;
+  --muted: #777181;
+  --border: #e9e4ee;
+  --shadow: 0 12px 35px rgba(39, 15, 60, 0.09);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--background);
+  color: var(--text);
+  line-height: 1.7;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.website {
+  width: 100%;
+  overflow: hidden;
+}
+
+.section {
+  padding: 90px 8%;
+  text-align: center;
+}
+
+.section h2,
+.welcome h2,
+.services h2,
+.events h2,
+.gallery h2,
+.contact h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(30px, 4vw, 43px);
+  color: var(--purple-dark);
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 15px;
+}
+
+.section-intro {
+  max-width: 700px;
+  margin: 0 auto 40px;
+  color: var(--muted);
+}
+
+/* NAVIGATION */
+
+.navbar {
+  min-height: 85px;
+  padding: 12px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 3px 15px rgba(0,0,0,.06);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.logo-image {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.logo span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+
+.logo strong {
+  color: var(--purple);
+  font-size: 15px;
+}
+
+.logo small {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.navbar nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 17px;
+}
+
+.navbar nav a {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--purple-dark);
+  transition: .3s;
+}
+
+.navbar nav a:hover {
+  color: var(--gold);
+}
+
+/* HERO */
+
+.hero {
+  min-height: 650px;
+  background:
+    linear-gradient(90deg, rgba(25,7,42,.94), rgba(49,14,76,.73)),
+    url('/images/kamakwa-worship-centre-logo.jpg') center/cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 100px 10%;
+  color: white;
+  position: relative;
+}
+
+.hero-content {
+  max-width: 750px;
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(40px, 6vw, 68px);
+  line-height: 1.15;
+  margin-bottom: 25px;
+}
+
+.hero h1 span {
+  color: var(--gold);
+}
+
+.hero-content > p:not(.eyebrow) {
+  color: #eee6f4;
+  max-width: 600px;
+  font-size: 17px;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 35px;
+}
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 13px 26px;
+  border-radius: 5px;
+  font-weight: 700;
+  border: none;
+  transition: .3s;
+}
+
+.gold-button {
+  background: var(--gold);
+  color: var(--purple-dark);
+}
+
+.gold-button:hover {
+  background: var(--gold-light);
+  transform: translateY(-3px);
+}
+
+.outline-button {
+  border: 1px solid white;
+  color: white;
+  background: transparent;
+}
+
+.outline-button:hover {
+  background: white;
+  color: var(--purple);
+}
+
+.hero-note {
+  margin-top: 60px;
+  border-left: 4px solid var(--gold);
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255,255,255,.08);
+}
+
+.hero-note span {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.hero-note strong {
+  font-size: 21px;
+}
+
+.hero-note small {
+  color: #ddd;
+}
+
+/* WELCOME */
+
+.welcome {
+  background: white;
+}
+
+.pastor-card {
+  max-width: 650px;
+  margin: 40px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  padding: 25px;
+  border-radius: 12px;
+  background: var(--background);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.pastor-avatar {
+  width: 115px;
+  height: 115px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pastor-card h3 {
+  color: var(--purple);
+}
+
+/* SERVICES AND EVENTS */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 25px;
+  margin-top: 35px;
+}
+
+.info-card {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: .3s;
+}
+
+.info-card:hover {
+  transform: translateY(-6px);
+}
+
+.info-card h3 {
+  color: var(--purple);
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+.info-card p {
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.info-card strong,
+.info-card a {
+  color: var(--purple-light);
+  font-weight: 700;
+}
+
+.card-icon {
+  font-size: 32px;
+  color: var(--gold);
+  margin-bottom: 15px;
+}
+
+.services {
+  background: #f5f0fa;
+}
+
+.events {
+  background: white;
+}
+
+/* MINISTRIES */
+
+.ministries {
+  background: var(--purple-dark);
+}
+
+.ministries h2 {
+  color: white;
+}
+
+.ministry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  margin-top: 35px;
+}
+
+.ministry-grid div {
+  padding: 25px 15px;
+  color: white;
+  border: 1px solid rgba(214,173,85,.45);
+  border-radius: 8px;
+  font-weight: 700;
+  transition: .3s;
+}
+
+.ministry-grid div:hover {
+  background: var(--gold);
+  color: var(--purple-dark);
+}
+
+/* ANNOUNCEMENTS */
+
+.announcements {
+  background: #f7f4fa;
+}
+
+/* GALLERY */
+
+.gallery {
+  background: white;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 25px;
+  margin-top: 40px;
+}
+
+.gallery-item {
+  position: relative;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  text-align: left;
+  transition: .3s;
+}
+
+.gallery-item:hover {
+  transform: translateY(-6px);
+}
+
+.gallery-item img {
+  display: block;
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  transition: transform .4s;
+}
+
+.gallery-item:hover img {
+  transform: scale(1.04);
+}
+
+.gallery-caption {
+  padding: 17px 20px;
+  color: var(--purple);
+  font-weight: 700;
+}
+
+.gallery-empty {
+  padding: 45px;
+  background: #f8f5fb;
+  border-radius: 12px;
+  color: var(--muted);
+}
+
+.content-error {
+  background: #fff0f0;
+  color: #a32121;
+  padding: 14px;
+  margin: 20px auto;
+  border-radius: 8px;
+}
+
+/* BOOKING */
+
+.booking {
+  background: #f6f2f9;
+}
+
+.booking-form {
+  max-width: 650px;
+  margin: 35px auto;
+  padding: 35px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+
+.booking-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--purple-dark);
+  font-weight: 700;
+}
+
+.booking-form input,
+.booking-form select,
+.booking-form textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: white;
+  color: #292332;
+  outline: none;
+}
+
+.booking-form input:focus,
+.booking-form textarea:focus,
+.booking-form select:focus {
+  border-color: var(--purple-light);
+  box-shadow: 0 0 0 3px rgba(112,37,165,.1);
+}
+
+.booking-form button {
+  width: 100%;
+}
+
+.booking-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* GIVING */
+
+.giving {
+  background: var(--purple);
+  color: white;
+}
+
+.giving h2 {
+  color: white;
+}
+
+.giving p {
+  margin-bottom: 25px;
+}
+
+/* CONTACT */
+
+.contact {
+  background: white;
+}
+
+.contact-details {
+  max-width: 650px;
+  margin: 30px auto;
+  padding: 25px;
+  background: var(--background);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.contact-details p {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.contact-details strong {
+  color: var(--purple);
+}
+
+.whatsapp-button {
+  background: #168d53;
+  color: white;
+}
+
+/* FOOTER */
+
+footer {
+  padding: 45px 20px;
+  background: var(--purple-dark);
+  color: white;
+  text-align: center;
+}
+
+.footer-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+footer p {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #ddd;
+}
+
+/* FLOATING WHATSAPP */
+
+.floating-whatsapp {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 999;
+  background: #168d53;
+  color: white;
+  padding: 13px 20px;
+  border-radius: 40px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 5px 20px rgba(0,0,0,.2);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+  .navbar {
+    flex-direction: column;
+    padding: 15px;
+  }
+
+  .navbar nav {
+    justify-content: center;
+  }
+
+  .navbar nav a {
+    font-size: 12px;
+  }
+
+  .hero {
+    min-height: 550px;
+  }
+}
+
+@media (max-width: 600px) {
+  .section {
+    padding: 65px 6%;
+  }
+
+  .navbar {
+    position: relative;
+  }
+
+  .navbar nav {
+    gap: 12px;
+  }
+
+  .hero {
+    padding: 75px 7%;
+    min-height: 560px;
+  }
+
+  .hero h1 {
+    font-size: 40px;
+  }
+
+  .hero-content > p:not(.eyebrow) {
+    font-size: 15px;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-buttons .button {
+    width: 100%;
+  }
+
+  .pastor-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-item img {
+    height: 250px;
+  }
+
+  .booking-form {
+    padding: 22px;
+  }
+
+  .floating-whatsapp {
+    bottom: 15px;
+    right: 15px;
+  }
+}
+
+/* =====================================
+   ADMIN DASHBOARD SIDEBAR FIX
+===================================== */
+
+.admin-dashboard {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #f8f7fb;
+}
+
+.admin-sidebar {
+  display: flex !important;
+  flex-direction: column;
+  width: 260px;
+  min-width: 260px;
+  min-height: 100vh;
+  background: #211432;
+  color: #fff;
+  padding: 25px 15px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.admin-sidebar h2,
+.admin-sidebar h3 {
+  color: #fff;
+  margin-bottom: 25px;
+}
+
+.admin-sidebar button,
+.admin-sidebar a {
+  display: block;
+  width: 100%;
+  padding: 13px 15px;
+  margin-bottom: 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #eee7f5;
+  text-align: left;
+  text-decoration: none;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-sidebar button:hover,
+.admin-sidebar a:hover,
+.admin-sidebar button.active {
+  background: #aa3bff;
+  color: #fff;
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  padding: 25px;
+  overflow-x: auto;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.admin-content {
+  width: 100%;
+}
+
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.admin-card {
+  background: #fff;
+  padding: 22px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+  .admin-dashboard {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    position: relative;
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    min-height: auto;
+  }
+
+  .admin-main {
+    width: 100%;
+    padding: 15px;
+  }
+}
+/* Church building homepage background */
+.hero {
+  background:
+    linear-gradient(
+      rgba(35, 19, 58, 0.68),
+      rgba(35, 19, 58, 0.75)
+    ),
+    url("/images/church-building.webp") center center / cover no-repeat !important;
+
+  min-height: 650px;
+  display: flex;
+  align-items: center;
+}
+
+.hero h1 {
+  color: #ffffff;
+}
+
+.hero h1 span {
+  color: #e2bd62;
+}
