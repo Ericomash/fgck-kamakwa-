@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import './App.css'
-
+import Auth from './Auth'
 import MemberLogin from './pages/MemberLogin'
 import AdminLogin from './AdminLogin'
 import { supabase } from './supabaseClient'
