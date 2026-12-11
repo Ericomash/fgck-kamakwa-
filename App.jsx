@@ -302,17 +302,30 @@ function App() {
   // =====================================
 
   if (currentPath === '/member') {
-    if (authLoading) {
-      return <h2>Checking your account...</h2>
-    }
+  if (authLoading) {
+    return <h2>Checking your account...</h2>
+  }
 
-    if (passwordRecovery) {
-      return (
-        <PasswordRecovery
-          onComplete={() => setPasswordRecovery(false)}
-        />
-      )
-    }
+  if (passwordRecovery) {
+    return (
+      <PasswordRecovery
+        onComplete={() => setPasswordRecovery(false)}
+      />
+    )
+  }
+
+  if (session) {
+    return <MemberPortal session={session} />
+  }
+
+  return (
+    <MemberLogin
+      onAuthSuccess={() => {
+        window.location.href = '/member'
+      }}
+    />
+  )
+  }
 
     if (session) {
       return <MemberPortal session={session} />
