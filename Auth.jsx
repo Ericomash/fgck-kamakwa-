@@ -1,193 +1,237 @@
 
-import { useState } from 'react'
-import { supabase } from './supabaseClient'
+import React, { useState } from 'react';
+import { supabase } from './supabaseClient';
 
 export default function Auth({ onAuthSuccess }) {
-  const [mode, setMode] = useState('login')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [name, setName] = useState('')
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    setLoading(true)
-    setMessage('')
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setError('');
+    setMessage('');
+    setLoading(true);
 
     try {
-      if (mode === 'login') {
-        const { data, error } =
-          await supabase.auth.signInWithPassword({ email, password })
-        if (error) throw error
-        onAuthSuccess?.(data.session)
-      }
+      const cleanEmail = email.trim().toLowerCase();
 
-      if (mode === 'register') {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: name } }
-        })
-        if (error) throw error
+      if (isRegistering) {
+        if (password.length < 8) {
+          throw new Error('Password must contain at least 8 characters.');
+        }
+
+        if (!fullName.trim()) {
+          throw new Error('Please enter your full name.');
+        }
+
+        const { data, error: signUpError } =
+          await supabase.auth.signUp({
+            email: cleanEmail,
+            password,
+            options: {
+              data: {
+                full_name: fullName.trim()
+              }
+            }
+          });
+
+        if (signUpError) throw signUpError;
 
         if (data.session) {
-          onAuthSuccess?.(data.session)
+          onAuthSuccess?.();
         } else {
-          setMessage('Check your email to confirm your account before logging in.')
+          setMessage(
+            'Registration successful. Please check your email to verify your account.'
+          );
         }
-      }
+      } else {
+        const { error: loginError } =
+          await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password
+          });
 
-      if (mode === 'reset') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/member`
-        })
-        if (error) throw error
-        setMessage('If this email is registered, password reset instructions have been sent.')
+        if (loginError) throw loginError;
+
+        onAuthSuccess?.();
       }
-    } catch (error) {
-      setMessage(error.message || 'Something went wrong. Please try again.')
+    } catch (err) {
+      setError(err.message || 'Authentication failed.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
-  const styles = {
-    page: {
-      width: '100%',
-      maxWidth: '460px',
-      background: '#ffffff',
-      padding: '36px',
-      borderRadius: '16px',
-      boxShadow: '0 12px 40px rgba(0,0,0,0.12)',
-      color: '#29134a'
-    },
-    input: {
-      width: '100%',
-      padding: '14px',
-      margin: '9px 0',
-      border: '1px solid #ddd',
-      borderRadius: '8px',
-      boxSizing: 'border-box',
-      fontSize: '15px'
-    },
-    button: {
-      width: '100%',
-      padding: '14px',
-      marginTop: '12px',
-      background: '#29134a',
-      color: 'white',
-      border: 0,
-      borderRadius: '8px',
-      cursor: 'pointer',
-      fontWeight: 'bold'
-    },
-    link: {
-      display: 'block',
-      width: '100%',
-      padding: '9px',
-      background: 'transparent',
-      border: 0,
-      color: '#6741a5',
-      cursor: 'pointer',
-      textDecoration: 'underline',
-      fontSize: '14px'
+  async function handlePasswordReset() {
+    setError('');
+    setMessage('');
+
+    if (!email.trim()) {
+      setError('Enter your email address first.');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(
+          email.trim().toLowerCase(),
+          {
+            redirectTo: `${window.location.origin}/member`
+          }
+        );
+
+      if (resetError) throw resetError;
+
+      setMessage(
+        'Password recovery instructions have been sent to your email.'
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to send recovery email.');
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <div style={styles.page}>
-      <div style={{ textAlign: 'center', marginBottom: '25px' }}>
-        <h1 style={{ marginBottom: '8px' }}>FGCK KAMAKWA</h1>
-        <p>Member Portal</p>
+    <main className="auth-page">
+      <section className="auth-card">
+        <h1>FGCK Kamakwa</h1>
+
         <h2>
-          {mode === 'login' ? 'Member Login' :
-           mode === 'register' ? 'Create Member Account' :
-           'Forgot Password'}
+          {isRegistering ? 'Create Member Account' : 'Member Login'}
         </h2>
-      </div>
 
-      <form onSubmit={handleSubmit}>
-        {mode === 'register' && (
-          <input
-            style={styles.input}
-            placeholder="Full name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            required
-          />
-        )}
-
-        <input
-          style={styles.input}
-          type="email"
-          placeholder="Email address"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          required
-        />
-
-        {mode !== 'reset' && (
-          <input
-            style={styles.input}
-            type="password"
-            placeholder="Password (minimum 8 characters)"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            minLength={8}
-            required
-          />
-        )}
-
-        <button style={styles.button} disabled={loading}>
-          {loading ? 'Please wait...' :
-           mode === 'login' ? 'LOGIN' :
-           mode === 'register' ? 'CREATE ACCOUNT' :
-           'SEND RESET LINK'}
-        </button>
-      </form>
-
-      {message && (
-        <p role="status" style={{
-          background: '#f2eff8',
-          padding: '12px',
-          borderRadius: '8px',
-          marginTop: '15px'
-        }}>
-          {message}
+        <p>
+          {isRegistering
+            ? 'Register to become part of our church community.'
+            : 'Welcome back. Sign in to access your member portal.'}
         </p>
-      )}
 
-      {mode === 'login' && (
-        <>
-          <button style={styles.link} onClick={() => {
-            setMode('reset')
-            setMessage('')
-          }}>
-            Forgot your password?
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="auth-message" role="status">
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          {isRegistering && (
+            <label>
+              Full Name
+
+              <input
+                type="text"
+                value={fullName}
+                onChange={(event) =>
+                  setFullName(event.target.value)
+                }
+                placeholder="Enter your full name"
+                autoComplete="name"
+                required
+              />
+            </label>
+          )}
+
+          <label>
+            Email Address
+
+            <input
+              type="email"
+              value={email}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
+              placeholder="Enter your email"
+              autoComplete="email"
+              required
+            />
+          </label>
+
+          <label>
+            Password
+
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(event) =>
+                setPassword(event.target.value)
+              }
+              placeholder="Enter your password"
+              autoComplete={
+                isRegistering ? 'new-password' : 'current-password'
+              }
+              minLength={isRegistering ? 8 : undefined}
+              required
+            />
+          </label>
+
+          <label className="auth-show-password">
+            <input
+              type="checkbox"
+              checked={showPassword}
+              onChange={(event) =>
+                setShowPassword(event.target.checked)
+              }
+            />
+            Show password
+          </label>
+
+          <button type="submit" disabled={loading}>
+            {loading
+              ? 'Please wait...'
+              : isRegistering
+                ? 'Create Account'
+                : 'Login'}
           </button>
+        </form>
 
-          <button style={styles.link} onClick={() => {
-            setMode('register')
-            setMessage('')
-          }}>
-            New member? Create an account
+        {!isRegistering && (
+          <button
+            type="button"
+            className="auth-link"
+            onClick={handlePasswordReset}
+            disabled={loading}
+          >
+            Forgot Password?
           </button>
-        </>
-      )}
+        )}
 
-      {mode !== 'login' && (
-        <button style={styles.link} onClick={() => {
-          setMode('login')
-          setMessage('')
-        }}>
-          Back to Member Login
-        </button>
-      )}
+        <div className="auth-switch">
+          {isRegistering
+            ? 'Already have an account?'
+            : "Don't have an account?"}
 
-      <p style={{ textAlign: 'center', fontSize: '12px', marginTop: '22px' }}>
-        FGCK Nyeri LCA · Kamakwa Branch
-      </p>
-    </div>
-  )
+          <button
+            type="button"
+            className="auth-link"
+            onClick={() => {
+              setIsRegistering(!isRegistering);
+              setError('');
+              setMessage('');
+            }}
+          >
+            {isRegistering ? 'Login' : 'Register'}
+          </button>
+        </div>
+
+        <a href="/" className="auth-home">
+          Return to Church Homepage
+        </a>
+      </section>
+    </main>
+  );
 }
