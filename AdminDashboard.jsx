@@ -1603,4 +1603,38 @@ function AdminDashboard() {
                         </td>
 
                         <td>
-                          <div className="admin-actions"
+                          <div className="admin-actions">
+
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() =>
+                          toggleGalleryImage(item)
+                        }
+                      >
+                        {item.is_published
+                          ? 'Hide Photo'
+                          : 'Publish Photo'}
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() =>
+                          deleteGalleryImage(item)
+                        }
+                      >
+                        Delete Photo
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                </article>
+              ))}
+
+            </div>
+
+          </section>
+        )}
