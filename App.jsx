@@ -786,4 +786,104 @@ function App() {
 
           <p className="eyebrow">SUPPORT THE WORK OF GOD</p>
 
-          <h2>Giving 
+          
+<h2>Giving and Contributions</h2>
+
+          <p>
+            Your generosity helps support our ministry and church activities.
+          </p>
+
+          <a href="#mpesa-payment" className="button gold-button">
+            Give with M-Pesa
+          </a>
+
+        </section>
+
+        {/* M-PESA PAYMENT */}
+
+        <div id="mpesa-payment">
+          <MpesaPayment />
+        </div>
+
+        {/* CONTACT */}
+
+        <section className="contact section" id="contact">
+
+          <p className="eyebrow">
+            WE WOULD LOVE TO HEAR FROM YOU
+          </p>
+
+          <h2>Visit or Contact Us</h2>
+
+          <div className="contact-details">
+
+            <p>
+              <strong>Church:</strong> FGCK Nyeri LCA, Kamakwa Branch
+            </p>
+
+            <p>
+              <strong>Location:</strong> Kamakwa, Nyeri, Kenya
+            </p>
+
+            <p>
+              <strong>Church Leader:</strong> Bishop Nelson Mbachia
+            </p>
+
+            <p>
+              <strong>Phone:</strong> +254 728399400
+            </p>
+
+            <p>
+              <strong>Sunday Service:</strong> 8:00 AM – 1:00 PM
+            </p>
+
+          </div>
+
+          <a
+            className="button whatsapp-button"
+            href="https://wa.me/254728399400"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Chat with Us on WhatsApp
+          </a>
+
+        </section>
+
+      </main>
+
+      {/* FOOTER */}
+
+      <footer>
+
+        <div className="footer-logo">
+          FGCK KAMAKWA
+        </div>
+
+        <p>Faith · Hope · Love</p>
+
+        <p>
+          © {new Date().getFullYear()} FGCK Nyeri LCA,
+          Kamakwa Branch. All rights reserved.
+        </p>
+
+      </footer>
+
+      {/* FLOATING WHATSAPP */}
+
+      <a
+        className="floating-whatsapp"
+        href="https://wa.me/254728399400"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat with the church on WhatsApp"
+      >
+        WhatsApp
+      </a>
+
+    </div>
+  )
+}
+
+export default App
+
