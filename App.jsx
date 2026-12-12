@@ -367,6 +367,9 @@ function App() {
           <a href="#booking">Bookings</a>
           <a href="#contact">Contact</a>
           <a href="/member">Member Login</a>
+          <a href="/admin" className="admin-login-link">
+  Admin Login
+</a>
           <a href="#mpesa-payment">Give / M-Pesa</a>
         </nav>
 
