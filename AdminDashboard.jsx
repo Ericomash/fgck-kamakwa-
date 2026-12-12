@@ -1,13 +1,50 @@
 
-import './AdminDashboard.css'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabaseClient'
+import './AdminDashboard.css'
 
 const GALLERY_TABLE = 'church_gallery'
 const GALLERY_BUCKET = 'church-gallery'
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
+const initialEventForm = {
+  title: '',
+  description: '',
+  event_date: '',
+  event_time: '',
+  location: ''
+}
+
+const initialAnnouncementForm = {
+  title: '',
+  message: '',
+  category: 'General'
+}
+
+const initialPaymentForm = {
+  member_name: '',
+  phone: '',
+  payment_type: 'Tithe',
+  amount: '',
+  payment_method: 'Cash',
+  transaction_reference: '',
+  payment_date: new Date().toISOString().slice(0, 10),
+  notes: ''
+}
+
 function AdminDashboard() {
+  // =====================================
+  // AUTHENTICATION
+  // =====================================
+
+  const [adminEmail, setAdminEmail] = useState('')
+  const [authChecking, setAuthChecking] = useState(true)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  // =====================================
+  // DASHBOARD STATE
+  // =====================================
+
   const [activeTab, setActiveTab] = useState('Overview')
 
   const [members, setMembers] = useState([])
@@ -21,35 +58,27 @@ function AdminDashboard() {
   const [error, setError] = useState('')
   const [paymentSearch, setPaymentSearch] = useState('')
   const [galleryFiles, setGalleryFiles] = useState([])
+
+  // =====================================
+  // FORMS
+  // =====================================
+
   const [galleryForm, setGalleryForm] = useState({
     title: '',
     description: ''
   })
 
-  const [eventForm, setEventForm] = useState({
-    title: '',
-    description: '',
-    event_date: '',
-    event_time: '',
-    location: ''
-  })
+  const [eventForm, setEventForm] = useState(initialEventForm)
 
-  const [announcementForm, setAnnouncementForm] = useState({
-    title: '',
-    message: '',
-    category: 'General'
-  })
+  const [announcementForm, setAnnouncementForm] =
+    useState(initialAnnouncementForm)
 
-  const [paymentForm, setPaymentForm] = useState({
-    member_name: '',
-    phone: '',
-    payment_type: 'Tithe',
-    amount: '',
-    payment_method: 'Cash',
-    transaction_reference: '',
-    payment_date: new Date().toISOString().slice(0, 10),
-    notes: ''
-  })
+  const [paymentForm, setPaymentForm] =
+    useState(initialPaymentForm)
+
+  // =====================================
+  // NAVIGATION
+  // =====================================
 
   const menu = [
     'Overview',
@@ -61,25 +90,69 @@ function AdminDashboard() {
     'Gallery'
   ]
 
+  // =====================================
+  // ADMIN SECURITY CHECK
+  // =====================================
+
   useEffect(() => {
-    loadActiveTab()
-  }, [activeTab])
+    let mounted = true
 
-  async function loadActiveTab() {
-    if (activeTab === 'Overview') await fetchOverview()
-    if (activeTab === 'Members') await fetchMembers()
-    if (activeTab === 'Bookings') await fetchBookings()
-    if (activeTab === 'Church Events') await fetchEvents()
-    if (activeTab === 'Announcements') await fetchAnnouncements()
-    if (activeTab === 'Payments') await fetchPayments()
-    if (activeTab === 'Gallery') await fetchGallery()
-  }
+    async function verifyAdmin() {
+      try {
+        const { data, error } = await supabase.auth.getUser()
 
+        if (error) throw error
+
+        const user = data?.user
+
+        if (!user) {
+          window.location.replace('/admin')
+          return
+        }
+
+        if (user.app_metadata?.role !== 'admin') {
+          await supabase.auth.signOut()
+          window.location.replace('/admin')
+          return
+        }
+
+        if (mounted) {
+          setAdminEmail(user.email || 'Administrator')
+          setAuthChecking(false)
+        }
+      } catch (err) {
+        console.error('Admin verification failed:', err)
+
+        if (mounted) {
+          setError(err.message || 'Administrator verification failed.')
+          setAuthChecking(false)
+        }
+      }
+    }
+
+    verifyAdmin()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // =====================================
   // GENERAL HELPERS
+  // =====================================
 
   function showError(err) {
     console.error(err)
     setError(err?.message || 'Something went wrong.')
+  }
+
+  function updateForm(setter, event) {
+    const { name, value } = event.target
+
+    setter(previous => ({
+      ...previous,
+      [name]: value
+    }))
   }
 
   const formatMoney = amount =>
@@ -88,30 +161,62 @@ function AdminDashboard() {
       maximumFractionDigits: 2
     })
 
-  function updateForm(setter, e) {
-    const { name, value } = e.target
-    setter(previous => ({
-      ...previous,
-      [name]: value
-    }))
+  // =====================================
+  // LOGOUT
+  // =====================================
+
+  async function handleLogout() {
+    if (!window.confirm('Are you sure you want to log out?')) {
+      return
+    }
+
+    setLoggingOut(true)
+
+    try {
+      const { error } = await supabase.auth.signOut()
+
+      if (error) throw error
+
+      window.location.replace('/admin')
+    } catch (err) {
+      showError(err)
+      setLoggingOut(false)
+    }
   }
 
+  // =====================================
   // OVERVIEW
+  // =====================================
 
-  async function fetchOverview() {
+  const fetchOverview = useCallback(async () => {
     setLoading(true)
     setError('')
 
     try {
       const results = await Promise.all([
-        supabase.from('member_profiles').select('*', { count: 'exact', head: true }),
-        supabase.from('booking_requests').select('*', { count: 'exact', head: true }),
-        supabase.from('church_events').select('*', { count: 'exact', head: true }),
-        supabase.from('church_announcements').select('*', { count: 'exact', head: true }),
-        supabase.from('church_payments').select('amount')
+        supabase
+          .from('member_profiles')
+          .select('*', { count: 'exact', head: true }),
+
+        supabase
+          .from('booking_requests')
+          .select('*', { count: 'exact', head: true }),
+
+        supabase
+          .from('church_events')
+          .select('*', { count: 'exact', head: true }),
+
+        supabase
+          .from('church_announcements')
+          .select('*', { count: 'exact', head: true }),
+
+        supabase
+          .from('church_payments')
+          .select('amount')
       ])
 
       const failed = results.find(result => result.error)
+
       if (failed) throw failed.error
 
       setMembers(Array(results[0].count || 0).fill({}))
@@ -119,16 +224,19 @@ function AdminDashboard() {
       setEvents(Array(results[2].count || 0).fill({}))
       setAnnouncements(Array(results[3].count || 0).fill({}))
       setPayments(results[4].data || [])
+
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
+  // =====================================
   // MEMBERS
+  // =====================================
 
-  async function fetchMembers() {
+  const fetchMembers = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -139,17 +247,20 @@ function AdminDashboard() {
         .order('created_at', { ascending: false })
 
       if (error) throw error
+
       setMembers(data || [])
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
+  // =====================================
   // BOOKINGS
+  // =====================================
 
-  async function fetchBookings() {
+  const fetchBookings = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -160,13 +271,14 @@ function AdminDashboard() {
         .order('created_at', { ascending: false })
 
       if (error) throw error
+
       setBookings(data || [])
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   async function updateBookingStatus(id, status) {
     setLoading(true)
@@ -179,6 +291,7 @@ function AdminDashboard() {
         .eq('id', id)
 
       if (error) throw error
+
       await fetchBookings()
     } catch (err) {
       showError(err)
@@ -187,9 +300,11 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
   // CHURCH EVENTS
+  // =====================================
 
-  async function fetchEvents() {
+  const fetchEvents = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -200,16 +315,18 @@ function AdminDashboard() {
         .order('event_date', { ascending: true })
 
       if (error) throw error
+
       setEvents(data || [])
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  async function addEvent(e) {
-    e.preventDefault()
+  async function addEvent(event) {
+    event.preventDefault()
+
     setLoading(true)
     setError('')
 
@@ -218,20 +335,16 @@ function AdminDashboard() {
         .from('church_events')
         .insert([{
           ...eventForm,
-          event_time: eventForm.event_time || null
+          event_time: eventForm.event_time || null,
+          location: eventForm.location || null
         }])
 
       if (error) throw error
 
-      setEventForm({
-        title: '',
-        description: '',
-        event_date: '',
-        event_time: '',
-        location: ''
-      })
+      setEventForm(initialEventForm)
 
       await fetchEvents()
+
       alert('Church event created successfully!')
     } catch (err) {
       showError(err)
@@ -247,10 +360,13 @@ function AdminDashboard() {
     try {
       const { error } = await supabase
         .from('church_events')
-        .update({ is_published: !event.is_published })
+        .update({
+          is_published: !event.is_published
+        })
         .eq('id', event.id)
 
       if (error) throw error
+
       await fetchEvents()
     } catch (err) {
       showError(err)
@@ -272,6 +388,7 @@ function AdminDashboard() {
         .eq('id', id)
 
       if (error) throw error
+
       await fetchEvents()
     } catch (err) {
       showError(err)
@@ -280,9 +397,11 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
   // ANNOUNCEMENTS
+  // =====================================
 
-  async function fetchAnnouncements() {
+  const fetchAnnouncements = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -293,16 +412,18 @@ function AdminDashboard() {
         .order('created_at', { ascending: false })
 
       if (error) throw error
+
       setAnnouncements(data || [])
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  async function addAnnouncement(e) {
-    e.preventDefault()
+  async function addAnnouncement(event) {
+    event.preventDefault()
+
     setLoading(true)
     setError('')
 
@@ -313,13 +434,10 @@ function AdminDashboard() {
 
       if (error) throw error
 
-      setAnnouncementForm({
-        title: '',
-        message: '',
-        category: 'General'
-      })
+      setAnnouncementForm(initialAnnouncementForm)
 
       await fetchAnnouncements()
+
       alert('Announcement published successfully!')
     } catch (err) {
       showError(err)
@@ -335,10 +453,13 @@ function AdminDashboard() {
     try {
       const { error } = await supabase
         .from('church_announcements')
-        .update({ is_published: !item.is_published })
+        .update({
+          is_published: !item.is_published
+        })
         .eq('id', item.id)
 
       if (error) throw error
+
       await fetchAnnouncements()
     } catch (err) {
       showError(err)
@@ -360,6 +481,7 @@ function AdminDashboard() {
         .eq('id', id)
 
       if (error) throw error
+
       await fetchAnnouncements()
     } catch (err) {
       showError(err)
@@ -368,9 +490,11 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
   // PAYMENTS
+  // =====================================
 
-  async function fetchPayments() {
+  const fetchPayments = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -381,16 +505,17 @@ function AdminDashboard() {
         .order('payment_date', { ascending: false })
 
       if (error) throw error
+
       setPayments(data || [])
     } catch (err) {
       showError(err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  async function addPayment(e) {
-    e.preventDefault()
+  async function addPayment(event) {
+    event.preventDefault()
 
     if (!paymentForm.amount || Number(paymentForm.amount) <= 0) {
       setError('Enter a valid payment amount.')
@@ -401,17 +526,23 @@ function AdminDashboard() {
     setError('')
 
     try {
-      const { data: { user }, error: userError } =
+      const { data, error: userError } =
         await supabase.auth.getUser()
 
       if (userError) throw userError
-      if (!user) throw new Error('Please log in again.')
+
+      const user = data?.user
+
+      if (!user || user.app_metadata?.role !== 'admin') {
+        throw new Error('Administrator access is required.')
+      }
 
       const newPayment = {
         ...paymentForm,
         amount: Number(paymentForm.amount),
         phone: paymentForm.phone || null,
-        transaction_reference: paymentForm.transaction_reference || null,
+        transaction_reference:
+          paymentForm.transaction_reference || null,
         notes: paymentForm.notes || null,
         recorded_by: user.id
       }
@@ -423,17 +554,12 @@ function AdminDashboard() {
       if (error) throw error
 
       setPaymentForm({
-        member_name: '',
-        phone: '',
-        payment_type: 'Tithe',
-        amount: '',
-        payment_method: 'Cash',
-        transaction_reference: '',
-        payment_date: new Date().toISOString().slice(0, 10),
-        notes: ''
+        ...initialPaymentForm,
+        payment_date: new Date().toISOString().slice(0, 10)
       })
 
       await fetchPayments()
+
       alert('Payment recorded successfully!')
     } catch (err) {
       showError(err)
@@ -455,7 +581,9 @@ function AdminDashboard() {
         .eq('id', id)
 
       if (error) throw error
+
       await fetchPayments()
+
       alert('Payment record deleted.')
     } catch (err) {
       showError(err)
@@ -464,8 +592,13 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
+  // PAYMENT STATISTICS
+  // =====================================
+
   const totalPayments = payments.reduce(
-    (total, payment) => total + Number(payment.amount || 0),
+    (total, payment) =>
+      total + Number(payment.amount || 0),
     0
   )
 
@@ -485,13 +618,16 @@ function AdminDashboard() {
       payment.payment_date?.slice(0, 7) ===
       new Date().toISOString().slice(0, 7)
     )
-    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    .reduce(
+      (sum, payment) => sum + Number(payment.amount || 0),
+      0
+    )
 
+  // =====================================
   // GALLERY: FETCH IMAGES
-  // Database table: church_gallery
-  // Storage bucket: church-gallery
+  // =====================================
 
-  async function fetchGallery() {
+  const fetchGallery = useCallback(async () => {
     setLoading(true)
     setError('')
 
@@ -503,11 +639,13 @@ function AdminDashboard() {
 
       if (error) throw error
 
-      // Private buckets require signed URLs.
       const galleryWithUrls = await Promise.all(
         (data || []).map(async item => {
           if (!item.storage_path) {
-            return { ...item, display_url: item.image_url || '' }
+            return {
+              ...item,
+              display_url: item.image_url || ''
+            }
           }
 
           const { data: signedData, error: signedError } =
@@ -517,12 +655,16 @@ function AdminDashboard() {
 
           if (signedError) {
             console.error('Image URL error:', signedError)
-            return { ...item, display_url: item.image_url || '' }
+
+            return {
+              ...item,
+              display_url: item.image_url || ''
+            }
           }
 
           return {
             ...item,
-            display_url: signedData.signedUrl
+            display_url: signedData?.signedUrl || ''
           }
         })
       )
@@ -533,12 +675,14 @@ function AdminDashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
+  // =====================================
   // GALLERY: UPLOAD IMAGES
+  // =====================================
 
-  async function uploadGalleryImages(e) {
-    e.preventDefault()
+  async function uploadGalleryImages(event) {
+    event.preventDefault()
 
     if (galleryFiles.length === 0) {
       setError('Please select at least one image.')
@@ -572,7 +716,6 @@ function AdminDashboard() {
         const storagePath =
           `gallery/${Date.now()}-${crypto.randomUUID()}-${safeName}`
 
-        // Upload the actual image to Supabase Storage.
         const { error: uploadError } = await supabase.storage
           .from(GALLERY_BUCKET)
           .upload(storagePath, file, {
@@ -585,7 +728,6 @@ function AdminDashboard() {
 
         uploadedPaths.push(storagePath)
 
-        // Save image details in the DATABASE TABLE.
         const { error: insertError } = await supabase
           .from(GALLERY_TABLE)
           .insert([{
@@ -612,7 +754,6 @@ function AdminDashboard() {
     } catch (err) {
       console.error('Gallery upload error:', err)
 
-      // Remove uploaded files if database saving failed.
       if (uploadedPaths.length > 0) {
         const { error: cleanupError } = await supabase.storage
           .from(GALLERY_BUCKET)
@@ -629,7 +770,9 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
   // GALLERY: PUBLISH OR HIDE
+  // =====================================
 
   async function toggleGalleryImage(item) {
     setLoading(true)
@@ -653,7 +796,9 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
   // GALLERY: DELETE
+  // =====================================
 
   async function deleteGalleryImage(item) {
     if (!window.confirm('Delete this gallery image permanently?')) {
@@ -664,7 +809,6 @@ function AdminDashboard() {
     setError('')
 
     try {
-      // Delete the image file first.
       if (item.storage_path) {
         const { error: storageError } = await supabase.storage
           .from(GALLERY_BUCKET)
@@ -673,7 +817,6 @@ function AdminDashboard() {
         if (storageError) throw storageError
       }
 
-      // Then delete the database record.
       const { error: databaseError } = await supabase
         .from(GALLERY_TABLE)
         .delete()
@@ -682,6 +825,7 @@ function AdminDashboard() {
       if (databaseError) throw databaseError
 
       await fetchGallery()
+
       alert('Gallery image deleted successfully!')
     } catch (err) {
       showError(err)
@@ -690,141 +834,395 @@ function AdminDashboard() {
     }
   }
 
+  // =====================================
+  // LOAD ACTIVE DASHBOARD TAB
+  // =====================================
+
+  useEffect(() => {
+    if (authChecking) return
+
+    if (activeTab === 'Overview') fetchOverview()
+    if (activeTab === 'Members') fetchMembers()
+    if (activeTab === 'Bookings') fetchBookings()
+    if (activeTab === 'Church Events') fetchEvents()
+    if (activeTab === 'Announcements') fetchAnnouncements()
+    if (activeTab === 'Payments') fetchPayments()
+    if (activeTab === 'Gallery') fetchGallery()
+
+  }, [
+    activeTab,
+    authChecking,
+    fetchOverview,
+    fetchMembers,
+    fetchBookings,
+    fetchEvents,
+    fetchAnnouncements,
+    fetchPayments,
+    fetchGallery
+  ])
+
+  // =====================================
+  // AUTHENTICATION SCREEN
+  // =====================================
+
+  if (authChecking) {
+    return (
+      <div className="admin-loading">
+        <h2>FGCK KAMAKWA</h2>
+        <p>Verifying administrator access...</p>
+      </div>
+    )
+  }
+
+  
+  // =====================================
   // DASHBOARD DISPLAY
+  // =====================================
+
+  async function handleLogout() {
+    const confirmed = window.confirm(
+      'Are you sure you want to logout?'
+    )
+
+    if (!confirmed) return
+
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      showError(error)
+      return
+    }
+
+    window.location.replace('/admin')
+  }
+
+  const tabIcons = {
+    Overview: '📊',
+    Members: '👥',
+    Bookings: '📅',
+    'Church Events': '⛪',
+    Announcements: '📢',
+    Payments: '💰',
+    Gallery: '🖼️'
+  }
 
   return (
     <div className="admin-dashboard">
 
-      <aside className="admin-sidebar">
-        <h2>FGCK KAMAKWA</h2>
-        <p>Administration</p>
+      {/* SIDEBAR */}
 
-        {menu.map(item => (
+      <aside className="admin-sidebar">
+
+        <div className="admin-brand">
+          <h2>FGCK KAMAKWA</h2>
+          <p>CHURCH ADMINISTRATION</p>
+        </div>
+
+        <div className="admin-sidebar-heading">
+          MAIN MENU
+        </div>
+
+        <nav className="admin-navigation">
+          {menu.map(item => (
+            <button
+              type="button"
+              key={item}
+              className={
+                activeTab === item ? 'active' : ''
+              }
+              onClick={() => {
+                setActiveTab(item)
+                setError('')
+              }}
+            >
+              <span>{tabIcons[item]}</span>
+              {item}
+            </button>
+          ))}
+        </nav>
+
+        <div className="admin-sidebar-footer">
+          <small>FGCK NYERI LCA</small>
+          <small>Kamakwa Branch</small>
+
           <button
-            key={item}
-            className={activeTab === item ? 'active' : ''}
-            onClick={() => {
-              setActiveTab(item)
-              setError('')
-            }}
+            type="button"
+            onClick={handleLogout}
+            className="admin-logout"
           >
-            {item}
+            🚪 Logout
           </button>
-        ))}
+        </div>
+
       </aside>
+
+      {/* MAIN DASHBOARD */}
 
       <main className="admin-main">
 
+        {/* TOP HEADER */}
+
         <header className="admin-header">
+
           <div>
+            <p className="admin-breadcrumb">
+              Administration / {activeTab}
+            </p>
+
             <h1>{activeTab}</h1>
-            <p>FGCK Nyeri LCA, Kamakwa Branch</p>
+
+            <p>
+              Manage FGCK Nyeri LCA, Kamakwa Branch.
+            </p>
           </div>
-          <span>Admin Panel</span>
-        </header>
 
-        {error && (
-          <div style={{
-            color: '#b91c1c',
-            background: '#fee2e2',
-            padding: '12px',
-            marginBottom: '15px',
-            borderRadius: '6px'
-          }}>
-            Error: {error}
-          </div>
-        )}
-
-        {loading && (
-          <p style={{ color: '#64748b' }}>Please wait...</p>
-        )}
-
-        {/* OVERVIEW */}
-
-        {activeTab === 'Overview' && (
-          <>
-            <div className="admin-welcome">
-              <h2>Welcome to Church Administration</h2>
-              <p>
-                Manage church members, bookings, events,
-                announcements, payments and gallery photos.
-              </p>
-              <button onClick={fetchOverview}>Refresh Dashboard</button>
+          <div className="admin-user">
+            <div className="admin-avatar">
+              A
             </div>
 
+            <div>
+              <strong>Administrator</strong>
+              <small>Church Management</small>
+            </div>
+          </div>
+
+        </header>
+
+        {/* ERROR MESSAGE */}
+
+        {error && (
+          <div className="admin-error" role="alert">
+            <strong>Something went wrong:</strong>
+            <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={() => setError('')}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* LOADING */}
+
+        {loading && (
+          <div className="admin-loading-bar">
+            Please wait. Processing your request...
+          </div>
+        )}
+
+        {/* =================================
+            OVERVIEW
+        ================================= */}
+
+        {activeTab === 'Overview' && (
+          <section className="admin-content">
+
+            <div className="admin-welcome">
+              <div>
+                <p>WELCOME TO YOUR ADMIN PANEL</p>
+
+                <h2>
+                  Church Administration Dashboard
+                </h2>
+
+                <p>
+                  Manage members, bookings, church activities,
+                  contributions and photographs from one place.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchOverview}
+                disabled={loading}
+              >
+                ↻ Refresh Dashboard
+              </button>
+            </div>
+
+            <h2>Church Statistics</h2>
+
             <div className="admin-cards">
+
               <div className="admin-card">
+                <span>👥</span>
                 <h3>Registered Members</h3>
                 <strong>{members.length}</strong>
               </div>
 
               <div className="admin-card">
+                <span>📅</span>
                 <h3>Booking Requests</h3>
                 <strong>{bookings.length}</strong>
               </div>
 
               <div className="admin-card">
+                <span>⛪</span>
                 <h3>Church Events</h3>
                 <strong>{events.length}</strong>
               </div>
 
               <div className="admin-card">
+                <span>📢</span>
                 <h3>Announcements</h3>
                 <strong>{announcements.length}</strong>
               </div>
 
               <div className="admin-card">
-                <h3>Total Payments</h3>
-                <strong>KSh {formatMoney(totalPayments)}</strong>
+                <span>💰</span>
+                <h3>Total Contributions</h3>
+                <strong>
+                  KSh {formatMoney(totalPayments)}
+                </strong>
+              </div>
+
+            </div>
+
+            <div className="admin-panel">
+              <h2>Quick Actions</h2>
+
+              <div className="admin-quick-actions">
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Members')}
+                >
+                  👥 View Members
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Bookings')}
+                >
+                  📅 Manage Bookings
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Church Events')}
+                >
+                  ⛪ Create Event
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Announcements')}
+                >
+                  📢 New Announcement
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Payments')}
+                >
+                  💰 Manage Payments
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Gallery')}
+                >
+                  🖼️ Manage Gallery
+                </button>
+
               </div>
             </div>
-          </>
+
+          </section>
         )}
 
-        {/* MEMBERS */}
+        {/* =================================
+            MEMBERS
+        ================================= */}
 
         {activeTab === 'Members' && (
-          <div className="admin-content">
+          <section className="admin-content">
+
             <h2>Registered Church Members</h2>
-            <button onClick={fetchMembers}>Refresh Members</button>
+
+            <button
+              type="button"
+              onClick={fetchMembers}
+              disabled={loading}
+            >
+              ↻ Refresh Members
+            </button>
+
             <h3>Total Members: {members.length}</h3>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div className="admin-table-wrapper">
               <table>
                 <thead>
                   <tr>
                     <th>Full Name</th>
-                    <th>Email</th>
+                    <th>Email Address</th>
                     <th>Registration Date</th>
                   </tr>
                 </thead>
+
                 <tbody>
-                  {members.map(member => (
-                    <tr key={member.id}>
-                      <td>{member.full_name || 'Not provided'}</td>
-                      <td>{member.email || 'N/A'}</td>
-                      <td>
-                        {member.created_at
-                          ? new Date(member.created_at).toLocaleDateString()
-                          : 'N/A'}
+                  {members.length === 0 ? (
+                    <tr>
+                      <td colSpan="3">
+                        No registered members found.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    members.map(member => (
+                      <tr key={member.id}>
+                        <td>
+                          {member.full_name || 'Not provided'}
+                        </td>
+
+                        <td>
+                          {member.email || 'N/A'}
+                        </td>
+
+                        <td>
+                          {member.created_at
+                            ? new Date(
+                                member.created_at
+                              ).toLocaleDateString()
+                            : 'N/A'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-          </div>
+
+          </section>
         )}
 
-        {/* BOOKINGS */}
+        {/* =================================
+            BOOKINGS
+        ================================= */}
 
         {activeTab === 'Bookings' && (
-          <div className="admin-content">
+          <section className="admin-content">
+
             <h2>Church Booking Requests</h2>
-            <button onClick={fetchBookings}>Refresh Bookings</button>
+
+            <p>
+              Review, approve or reject requests submitted
+              through the church website.
+            </p>
+
+            <button
+              type="button"
+              onClick={fetchBookings}
+              disabled={loading}
+            >
+              ↻ Refresh Bookings
+            </button>
+
             <h3>Total Requests: {bookings.length}</h3>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div className="admin-table-wrapper">
               <table>
                 <thead>
                   <tr>
@@ -837,94 +1235,162 @@ function AdminDashboard() {
                     <th>Actions</th>
                   </tr>
                 </thead>
+
                 <tbody>
-                  {bookings.map(booking => (
-                    <tr key={booking.id}>
-                      <td>{booking.full_name}</td>
-                      <td>{booking.phone}</td>
-                      <td>{booking.service_type}</td>
-                      <td>{booking.preferred_date}</td>
-                      <td>{booking.additional_info || 'None'}</td>
-                      <td>{booking.status}</td>
-                      <td>
-                        {booking.status === 'Pending' ? (
-                          <>
-                            <button
-                              disabled={loading}
-                              onClick={() =>
-                                updateBookingStatus(booking.id, 'Approved')
-                              }
-                            >
-                              Approve
-                            </button>
-                            <button
-                              disabled={loading}
-                              onClick={() =>
-                                updateBookingStatus(booking.id, 'Rejected')
-                              }
-                            >
-                              Reject
-                            </button>
-                          </>
-                        ) : 'Processed'}
+                  {bookings.length === 0 ? (
+                    <tr>
+                      <td colSpan="7">
+                        No booking requests available.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    bookings.map(booking => (
+                      <tr key={booking.id}>
+                        <td>{booking.full_name}</td>
+
+                        <td>{booking.phone}</td>
+
+                        <td>{booking.service_type}</td>
+
+                        <td>{booking.preferred_date}</td>
+
+                        <td>
+                          {booking.additional_info || 'None'}
+                        </td>
+
+                        <td>
+                          <span className={
+                            booking.status === 'Approved'
+                              ? 'status-approved'
+                              : booking.status === 'Rejected'
+                                ? 'status-rejected'
+                                : 'status-pending'
+                          }>
+                            {booking.status || 'Pending'}
+                          </span>
+                        </td>
+
+                        <td>
+                          {booking.status === 'Pending' ? (
+                            <div className="admin-actions">
+
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() =>
+                                  updateBookingStatus(
+                                    booking.id,
+                                    'Approved'
+                                  )
+                                }
+                              >
+                                Approve
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() =>
+                                  updateBookingStatus(
+                                    booking.id,
+                                    'Rejected'
+                                  )
+                                }
+                              >
+                                Reject
+                              </button>
+
+                            </div>
+                          ) : (
+                            'Processed'
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-          </div>
+
+          </section>
         )}
 
-        {/* CHURCH EVENTS */}
+        {/* =================================
+            CHURCH EVENTS
+        ================================= */}
 
         {activeTab === 'Church Events' && (
-          <div className="admin-content">
+          <section className="admin-content">
+
             <h2>Create a Church Event</h2>
 
-            <form className="booking-form" onSubmit={addEvent}>
-              <label>Event Title
+            <form
+              className="booking-form"
+              onSubmit={addEvent}
+            >
+
+              <label>
+                Event Title
+
                 <input
                   name="title"
                   value={eventForm.title}
-                  onChange={e => updateForm(setEventForm, e)}
+                  onChange={e =>
+                    updateForm(setEventForm, e)
+                  }
                   required
                 />
               </label>
 
-              <label>Description
+              <label>
+                Description
+
                 <textarea
                   name="description"
                   value={eventForm.description}
-                  onChange={e => updateForm(setEventForm, e)}
+                  onChange={e =>
+                    updateForm(setEventForm, e)
+                  }
                   rows="4"
                 />
               </label>
 
-              <label>Event Date
+              <label>
+                Event Date
+
                 <input
                   type="date"
                   name="event_date"
                   value={eventForm.event_date}
-                  onChange={e => updateForm(setEventForm, e)}
+                  onChange={e =>
+                    updateForm(setEventForm, e)
+                  }
                   required
                 />
               </label>
 
-              <label>Event Time
+              <label>
+                Event Time
+
                 <input
                   type="time"
                   name="event_time"
                   value={eventForm.event_time}
-                  onChange={e => updateForm(setEventForm, e)}
+                  onChange={e =>
+                    updateForm(setEventForm, e)
+                  }
                 />
               </label>
 
-              <label>Location
+              <label>
+                Location
+
                 <input
                   name="location"
                   value={eventForm.location}
-                  onChange={e => updateForm(setEventForm, e)}
+                  onChange={e =>
+                    updateForm(setEventForm, e)
+                  }
                   placeholder="FGCK Kamakwa Church"
                 />
               </label>
@@ -932,13 +1398,22 @@ function AdminDashboard() {
               <button type="submit" disabled={loading}>
                 Publish Church Event
               </button>
+
             </form>
 
             <hr />
-            <h2>Existing Church Events</h2>
-            <button onClick={fetchEvents}>Refresh Events</button>
 
-            <div style={{ overflowX: 'auto' }}>
+            <h2>Existing Church Events</h2>
+
+            <button
+              type="button"
+              onClick={fetchEvents}
+              disabled={loading}
+            >
+              ↻ Refresh Events
+            </button>
+
+            <div className="admin-table-wrapper">
               <table>
                 <thead>
                   <tr>
@@ -950,63 +1425,107 @@ function AdminDashboard() {
                     <th>Actions</th>
                   </tr>
                 </thead>
+
                 <tbody>
-                  {events.map(event => (
-                    <tr key={event.id}>
-                      <td>
-                        <strong>{event.title}</strong>
-                        <br />
-                        {event.description}
-                      </td>
-                      <td>{event.event_date}</td>
-                      <td>{event.event_time || 'Not set'}</td>
-                      <td>{event.location || 'Not set'}</td>
-                      <td>
-                        {event.is_published ? 'Published' : 'Hidden'}
-                      </td>
-                      <td>
-                        <button
-                          disabled={loading}
-                          onClick={() => toggleEvent(event)}
-                        >
-                          {event.is_published ? 'Hide' : 'Publish'}
-                        </button>
-                        <button
-                          disabled={loading}
-                          onClick={() => deleteEvent(event.id)}
-                        >
-                          Delete
-                        </button>
+                  {events.length === 0 ? (
+                    <tr>
+                      <td colSpan="6">
+                        No church events available.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    events.map(event => (
+                      <tr key={event.id}>
+                        <td>
+                          <strong>{event.title}</strong>
+                          <p>{event.description}</p>
+                        </td>
+
+                        <td>{event.event_date}</td>
+
+                        <td>
+                          {event.event_time || 'Not set'}
+                        </td>
+
+                        <td>
+                          {event.location || 'Not set'}
+                        </td>
+
+                        <td>
+                          {event.is_published
+                            ? 'Published'
+                            : 'Hidden'}
+                        </td>
+
+                        <td>
+                          <div className="admin-actions">
+
+                            <button
+                              type="button"
+                              disabled={loading}
+                              onClick={() => toggleEvent(event)}
+                            >
+                              {event.is_published
+                                ? 'Hide'
+                                : 'Publish'}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={loading}
+                              onClick={() => deleteEvent(event.id)}
+                            >
+                              Delete
+                            </button>
+
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-          </div>
+
+          </section>
         )}
 
-        {/* ANNOUNCEMENTS */}
+        {/* =================================
+            ANNOUNCEMENTS
+        ================================= */}
 
         {activeTab === 'Announcements' && (
-          <div className="admin-content">
+          <section className="admin-content">
+
             <h2>Create Church Announcement</h2>
 
-            <form className="booking-form" onSubmit={addAnnouncement}>
-              <label>Announcement Title
+            <form
+              className="booking-form"
+              onSubmit={addAnnouncement}
+            >
+
+              <label>
+                Announcement Title
+
                 <input
                   name="title"
                   value={announcementForm.title}
-                  onChange={e => updateForm(setAnnouncementForm, e)}
+                  onChange={e =>
+                    updateForm(setAnnouncementForm, e)
+                  }
                   required
                 />
               </label>
 
-              <label>Category
+              <label>
+                Category
+
                 <select
                   name="category"
                   value={announcementForm.category}
-                  onChange={e => updateForm(setAnnouncementForm, e)}
+                  onChange={e =>
+                    updateForm(setAnnouncementForm, e)
+                  }
                 >
                   <option value="General">General</option>
                   <option value="Prayer">Prayer</option>
@@ -1017,11 +1536,15 @@ function AdminDashboard() {
                 </select>
               </label>
 
-              <label>Announcement Message
+              <label>
+                Announcement Message
+
                 <textarea
                   name="message"
                   value={announcementForm.message}
-                  onChange={e => updateForm(setAnnouncementForm, e)}
+                  onChange={e =>
+                    updateForm(setAnnouncementForm, e)
+                  }
                   rows="5"
                   required
                 />
@@ -1030,363 +1553,54 @@ function AdminDashboard() {
               <button type="submit" disabled={loading}>
                 Publish Announcement
               </button>
+
             </form>
 
             <hr />
+
             <h2>Existing Announcements</h2>
-            <button onClick={fetchAnnouncements}>
-              Refresh Announcements
+
+            <button
+              type="button"
+              onClick={fetchAnnouncements}
+              disabled={loading}
+            >
+              ↻ Refresh Announcements
             </button>
 
-            {announcements.length === 0 ? (
-              <p>No announcements have been created yet.</p>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Category</th>
-                      <th>Message</th>
-                      <th>Visibility</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {announcements.map(item => (
-                      <tr key={item.id}>
-                        <td>{item.title}</td>
-                        <td>{item.category}</td>
-                        <td>{item.message}</td>
-                        <td>
-                          {item.is_published ? 'Published' : 'Hidden'}
-                        </td>
-                        <td>
-                          <button
-                            disabled={loading}
-                            onClick={() => toggleAnnouncement(item)}
-                          >
-                            {item.is_published ? 'Hide' : 'Publish'}
-                          </button>
-                          <button
-                            disabled={loading}
-                            onClick={() => deleteAnnouncement(item.id)}
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* PAYMENTS */}
-
-        {activeTab === 'Payments' && (
-          <div className="admin-content">
-            <h2>Church Payments Management</h2>
-            <p>Manage tithes, offerings, donations and contributions.</p>
-
-            <div className="admin-cards">
-              <div className="admin-card">
-                <h3>Total Collected</h3>
-                <strong>KSh {formatMoney(totalPayments)}</strong>
-              </div>
-              <div className="admin-card">
-                <h3>Payment Records</h3>
-                <strong>{payments.length}</strong>
-              </div>
-              <div className="admin-card">
-                <h3>This Month</h3>
-                <strong>KSh {formatMoney(thisMonthTotal)}</strong>
-              </div>
-            </div>
-
-            <hr />
-            <h2>Record a New Payment</h2>
-
-            <form className="booking-form" onSubmit={addPayment}>
-              <label>Member / Contributor Name
-                <input
-                  name="member_name"
-                  value={paymentForm.member_name}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                  required
-                />
-              </label>
-
-              <label>Phone Number
-                <input
-                  type="tel"
-                  name="phone"
-                  value={paymentForm.phone}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                />
-              </label>
-
-              <label>Payment Type
-                <select
-                  name="payment_type"
-                  value={paymentForm.payment_type}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                >
-                  <option value="Tithe">Tithe</option>
-                  <option value="Offering">Offering</option>
-                  <option value="Donation">Donation</option>
-                  <option value="Building Fund">Building Fund</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
-
-              <label>Amount (KSh)
-                <input
-                  type="number"
-                  name="amount"
-                  min="0.01"
-                  step="0.01"
-                  value={paymentForm.amount}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                  required
-                />
-              </label>
-
-              <label>Payment Method
-                <select
-                  name="payment_method"
-                  value={paymentForm.payment_method}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                >
-                  <option value="Cash">Cash</option>
-                  <option value="M-Pesa">M-Pesa</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Card">Card</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
-
-              <label>Transaction Reference
-                <input
-                  name="transaction_reference"
-                  value={paymentForm.transaction_reference}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                />
-              </label>
-
-              <label>Payment Date
-                <input
-                  type="date"
-                  name="payment_date"
-                  value={paymentForm.payment_date}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                  required
-                />
-              </label>
-
-              <label>Additional Notes
-                <textarea
-                  name="notes"
-                  value={paymentForm.notes}
-                  onChange={e => updateForm(setPaymentForm, e)}
-                  rows="3"
-                />
-              </label>
-
-              <button type="submit" disabled={loading}>
-                Record Payment
-              </button>
-            </form>
-
-            <hr />
-            <h2>Payment Records</h2>
-            <button onClick={fetchPayments}>Refresh Payments</button>
-
-            <input
-              type="search"
-              value={paymentSearch}
-              onChange={e => setPaymentSearch(e.target.value)}
-              placeholder="Search name, type, method or reference..."
-              style={{
-                width: '100%',
-                maxWidth: '450px',
-                padding: '12px',
-                margin: '15px 0'
-              }}
-            />
-
-            <h3>
-              Showing {filteredPayments.length} of {payments.length} records
-            </h3>
-
-            <div style={{ overflowX: 'auto' }}>
+            <div className="admin-table-wrapper">
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Contributor</th>
-                    <th>Phone</th>
-                    <th>Type</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Reference</th>
-                    <th>Notes</th>
-                    <th>Action</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Message</th>
+                    <th>Visibility</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
+
                 <tbody>
-                  {filteredPayments.map(payment => (
-                    <tr key={payment.id}>
-                      <td>{payment.payment_date}</td>
-                      <td>{payment.member_name}</td>
-                      <td>{payment.phone || 'N/A'}</td>
-                      <td>{payment.payment_type}</td>
-                      <td>KSh {formatMoney(payment.amount)}</td>
-                      <td>{payment.payment_method}</td>
-                      <td>{payment.transaction_reference || 'N/A'}</td>
-                      <td>{payment.notes || 'N/A'}</td>
-                      <td>
-                        <button
-                          disabled={loading}
-                          onClick={() => deletePayment(payment.id)}
-                        >
-                          Delete
-                        </button>
+                  {announcements.length === 0 ? (
+                    <tr>
+                      <td colSpan="5">
+                        No announcements available.
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* GALLERY */}
-
-        {activeTab === 'Gallery' && (
-          <div className="admin-content">
-            <h2>FGCK Kamakwa Photo Gallery</h2>
-            <p>
-              Upload and manage photos from church services,
-              worship, fellowships, conferences and other activities.
-            </p>
-
-            <form
-              className="booking-form"
-              onSubmit={uploadGalleryImages}
-            >
-              <label>Gallery Title
-                <input
-                  value={galleryForm.title}
-                  onChange={e => setGalleryForm(previous => ({
-                    ...previous,
-                    title: e.target.value
-                  }))}
-                  placeholder="e.g. Sunday Worship"
-                />
-              </label>
-
-              <label>Description
-                <textarea
-                  value={galleryForm.description}
-                  onChange={e => setGalleryForm(previous => ({
-                    ...previous,
-                    description: e.target.value
-                  }))}
-                  placeholder="Describe these church moments"
-                  rows="3"
-                />
-              </label>
-
-              <label>Select Church Photos
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={e =>
-                    setGalleryFiles(Array.from(e.target.files || []))
-                  }
-                  required
-                />
-              </label>
-
-              <p>
-                {galleryFiles.length} image(s) selected.
-                Maximum 5 MB per image.
-              </p>
-
-              <button type="submit" disabled={loading}>
-                {loading ? 'Uploading...' : 'Upload Photos'}
-              </button>
-            </form>
-
-            <hr />
-
-            <h2>Existing Gallery Photos</h2>
-            <button
-              type="button"
-              onClick={fetchGallery}
-              disabled={loading}
-            >
-              Refresh Gallery
-            </button>
-
-            {gallery.length === 0 && !loading && (
-              <p>No gallery photos uploaded yet.</p>
-            )}
-
-            <div className="gallery-grid">
-              {gallery.map(item => (
-                <div className="gallery-item" key={item.id}>
-                  {item.display_url ? (
-                    <img
-                      src={item.display_url}
-                      alt={item.title || 'Church gallery'}
-                      style={{
-                        width: '100%',
-                        height: '200px',
-                        objectFit: 'cover',
-                        borderRadius: '6px'
-                      }}
-                    />
                   ) : (
-                    <p>Image unavailable. Check Storage permissions.</p>
-                  )}
+                    announcements.map(item => (
+                      <tr key={item.id}>
+                        <td>{item.title}</td>
 
-                  <div className="gallery-caption">
-                    <strong>{item.title}</strong>
-                    <p>{item.description}</p>
-                    <p>
-                      {item.is_published ? 'Published' : 'Hidden'}
-                    </p>
+                        <td>{item.category}</td>
 
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => toggleGalleryImage(item)}
-                    >
-                      {item.is_published ? 'Hide Photo' : 'Publish Photo'}
-                    </button>
+                        <td>{item.message}</td>
 
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => deleteGalleryImage(item)}
-                    >
-                      Delete Photo
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                        <td>
+                          {item.is_published
+                            ? 'Published'
+                            : 'Hidden'}
+                        </td>
 
-      </main>
-    </div>
-  )
-}
-
-export default AdminDashboard
+                        <td>
+                          <div className="admin-actions"
