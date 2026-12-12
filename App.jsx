@@ -342,38 +342,36 @@ function App() {
 
       <header className="navbar">
 
-        <a href="#home" className="logo">
+<header className="navbar">
+  <a href="#home" className="logo">
+    <img
+      className="logo-image"
+      src="/images/kamakwa-worship-centre-logo.jpg"
+      alt="FGCK Kamakwa Church Logo"
+    />
+    <span>
+      <strong>FGCK NYERI LCA</strong>
+      <small>KAMAKWA BRANCH</small>
+    </span>
+  </a>
 
-          <img
-            className="logo-image"
-            src="/images/kamakwa-worship-centre-logo.jpg"
-            alt="FGCK Kamakwa Church Logo"
-          />
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#about">About Us</a>
+    <a href="#ministries">Ministries</a>
+    <a href="#events">Events</a>
+    <a href="#announcements">Announcements</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#booking">Bookings</a>
+    <a href="#contact">Contact</a>
+    <a href="/member">Member Login</a>
+    <a href="/admin" className="admin-login-link">
+      Admin Login
+    </a>
+    <a href="#mpesa-payment">Give / M-Pesa</a>
+  </nav>
+</header>
 
-          <span>
-            <strong>FGCK NYERI LCA</strong>
-            <small>KAMAKWA BRANCH</small>
-          </span>
-
-        </a>
-
-        <nav>
-          <a href="#home">Home</a>
-          <a href="#about">About Us</a>
-          <a href="#ministries">Ministries</a>
-          <a href="#events">Events</a>
-          <a href="#announcements">Announcements</a>
-          <a href="#gallery">Gallery</a>
-          <a href="#booking">Bookings</a>
-          <a href="#contact">Contact</a>
-          <a href="/member">Member Login</a>
-          <a href="/admin" className="admin-login-link">
-  Admin Login
-</a>
-          <a href="#mpesa-payment">Give / M-Pesa</a>
-        </nav>
-
-      </header>
 
       <main>
 
