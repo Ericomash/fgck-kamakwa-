@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { supabase } from './supabaseClient';
+import './Auth.css';
 
 export default function Auth({ onAuthSuccess }) {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -14,7 +15,6 @@ export default function Auth({ onAuthSuccess }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
     setError('');
     setMessage('');
     setLoading(true);
@@ -24,7 +24,7 @@ export default function Auth({ onAuthSuccess }) {
 
       if (isRegistering) {
         if (password.length < 8) {
-          throw new Error('Password must contain at least 8 characters.');
+          throw new Error('Your password must have at least 8 characters.');
         }
 
         if (!fullName.trim()) {
@@ -36,9 +36,7 @@ export default function Auth({ onAuthSuccess }) {
             email: cleanEmail,
             password,
             options: {
-              data: {
-                full_name: fullName.trim()
-              }
+              data: { full_name: fullName.trim() }
             }
           });
 
@@ -48,7 +46,7 @@ export default function Auth({ onAuthSuccess }) {
           onAuthSuccess?.();
         } else {
           setMessage(
-            'Registration successful. Please check your email to verify your account.'
+            'Your registration was successful. Please check your email to verify your account.'
           );
         }
       } else {
@@ -63,7 +61,7 @@ export default function Auth({ onAuthSuccess }) {
         onAuthSuccess?.();
       }
     } catch (err) {
-      setError(err.message || 'Authentication failed.');
+      setError(err.message || 'Authentication failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -74,7 +72,7 @@ export default function Auth({ onAuthSuccess }) {
     setMessage('');
 
     if (!email.trim()) {
-      setError('Enter your email address first.');
+      setError('Please enter your email address first.');
       return;
     }
 
@@ -91,9 +89,7 @@ export default function Auth({ onAuthSuccess }) {
 
       if (resetError) throw resetError;
 
-      setMessage(
-        'Password recovery instructions have been sent to your email.'
-      );
+      setMessage('Password recovery instructions have been sent to your email.');
     } catch (err) {
       setError(err.message || 'Unable to send recovery email.');
     } finally {
@@ -102,136 +98,160 @@ export default function Auth({ onAuthSuccess }) {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card">
-        <h1>FGCK Kamakwa</h1>
+    <main className="kamakwa-auth-page">
+      <div className="kamakwa-auth-card">
 
-        <h2>
-          {isRegistering ? 'Create Member Account' : 'Member Login'}
-        </h2>
+        <section className="auth-brand-panel">
+          <img
+            src="/images/kamakwa-worship-centre-logo.jpg"
+            alt="FGCK Kamakwa Church Logo"
+            className="auth-church-logo"
+          />
 
-        <p>
-          {isRegistering
-            ? 'Register to become part of our church community.'
-            : 'Welcome back. Sign in to access your member portal.'}
-        </p>
+          <p className="auth-brand-small">WELCOME TO</p>
+          <h1>FGCK KAMAKWA</h1>
+          <h2>NYERI LCA</h2>
 
-        {error && (
-          <div className="auth-error" role="alert">
-            {error}
+          <div className="auth-gold-line"></div>
+
+          <p className="auth-brand-description">
+            Growing together in faith, fellowship and service.
+          </p>
+
+          <p className="auth-scripture">
+            "For we walk by faith, not by sight."
+          </p>
+          <span className="auth-scripture-reference">2 Corinthians 5:7</span>
+        </section>
+
+        <section className="auth-form-panel">
+          <div className="auth-form-heading">
+            <span className="auth-eyebrow">MEMBER PORTAL</span>
+
+            <h2>
+              {isRegistering ? 'Create Your Account' : 'Welcome Back'}
+            </h2>
+
+            <p>
+              {isRegistering
+                ? 'Join our church community through your member account.'
+                : 'Sign in to access your church member account.'}
+            </p>
           </div>
-        )}
 
-        {message && (
-          <div className="auth-message" role="status">
-            {message}
-          </div>
-        )}
+          {error && (
+            <div className="auth-alert auth-alert-error" role="alert">
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit}>
-          {isRegistering && (
-            <label>
-              Full Name
+          {message && (
+            <div className="auth-alert auth-alert-success" role="status">
+              {message}
+            </div>
+          )}
 
+          <form onSubmit={handleSubmit} className="kamakwa-auth-form">
+            {isRegistering && (
+              <label className="auth-field">
+                <span>Full Name</span>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  autoComplete="name"
+                  required
+                />
+              </label>
+            )}
+
+            <label className="auth-field">
+              <span>Email Address</span>
               <input
-                type="text"
-                value={fullName}
-                onChange={(event) =>
-                  setFullName(event.target.value)
-                }
-                placeholder="Enter your full name"
-                autoComplete="name"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email address"
+                autoComplete="email"
                 required
               />
             </label>
-          )}
 
-          <label>
-            Email Address
+            <label className="auth-field">
+              <span>Password</span>
+              <div className="auth-password-wrap">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete={isRegistering ? 'new-password' : 'current-password'}
+                  minLength={isRegistering ? 8 : undefined}
+                  required
+                />
 
-            <input
-              type="email"
-              value={email}
-              onChange={(event) =>
-                setEmail(event.target.value)
-              }
-              placeholder="Enter your email"
-              autoComplete="email"
-              required
-            />
-          </label>
+                <button
+                  type="button"
+                  className="auth-show-btn"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </label>
 
-          <label>
-            Password
+            {!isRegistering && (
+              <div className="auth-forgot-row">
+                <button
+                  type="button"
+                  onClick={handlePasswordReset}
+                  disabled={loading}
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
 
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(event) =>
-                setPassword(event.target.value)
-              }
-              placeholder="Enter your password"
-              autoComplete={
-                isRegistering ? 'new-password' : 'current-password'
-              }
-              minLength={isRegistering ? 8 : undefined}
-              required
-            />
-          </label>
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={loading}
+            >
+              {loading
+                ? 'Please wait...'
+                : isRegistering
+                  ? 'CREATE MEMBER ACCOUNT'
+                  : 'SIGN IN TO MEMBER PORTAL'}
+            </button>
+          </form>
 
-          <label className="auth-show-password">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(event) =>
-                setShowPassword(event.target.checked)
-              }
-            />
-            Show password
-          </label>
+          <div className="auth-register-row">
+            {isRegistering
+              ? 'Already have an account?'
+              : "Don't have a member account?"}
 
-          <button type="submit" disabled={loading}>
-            {loading
-              ? 'Please wait...'
-              : isRegistering
-                ? 'Create Account'
-                : 'Login'}
-          </button>
-        </form>
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegistering(!isRegistering);
+                setError('');
+                setMessage('');
+              }}
+            >
+              {isRegistering ? 'Sign in' : 'Register here'}
+            </button>
+          </div>
 
-        {!isRegistering && (
-          <button
-            type="button"
-            className="auth-link"
-            onClick={handlePasswordReset}
-            disabled={loading}
-          >
-            Forgot Password?
-          </button>
-        )}
+          <a href="/" className="auth-home-link">
+            ← Return to Church Homepage
+          </a>
 
-        <div className="auth-switch">
-          {isRegistering
-            ? 'Already have an account?'
-            : "Don't have an account?"}
-
-          <button
-            type="button"
-            className="auth-link"
-            onClick={() => {
-              setIsRegistering(!isRegistering);
-              setError('');
-              setMessage('');
-            }}
-          >
-            {isRegistering ? 'Login' : 'Register'}
-          </button>
-        </div>
-
-        <a href="/" className="auth-home">
-          Return to Church Homepage
-        </a>
-      </section>
+          <p className="auth-security-note">
+            Your account is protected by secure authentication.
+          </p>
+        </section>
+      </div>
     </main>
   );
 }
