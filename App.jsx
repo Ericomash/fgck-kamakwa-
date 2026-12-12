@@ -1,8 +1,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import './App.css'
+
 import Auth from './Auth'
-import Auth from "./Auth.jsx";
 import AdminLogin from './AdminLogin'
 import { supabase } from './supabaseClient'
 import MpesaPayment from './MpesaPayment'
@@ -10,7 +10,7 @@ import MemberPortal from './MemberPortal'
 import PasswordRecovery from './PasswordRecovery'
 
 function App() {
-  const currentPath = window.location.pathname
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
 
   // =====================================
   // MEMBER AUTHENTICATION
@@ -41,16 +41,23 @@ function App() {
     let mounted = true
 
     async function loadSession() {
-      const { data, error } = await supabase.auth.getSession()
+      try {
+        const { data, error } = await supabase.auth.getSession()
 
-      if (!mounted) return
+        if (!mounted) return
 
-      if (error) {
-        console.error('Session error:', error)
+        if (error) {
+          console.error('Session error:', error)
+        }
+
+        setSession(data?.session || null)
+      } catch (error) {
+        console.error('Unable to check session:', error)
+      } finally {
+        if (mounted) {
+          setAuthLoading(false)
+        }
       }
-
-      setSession(data?.session || null)
-      setAuthLoading(false)
     }
 
     loadSession()
@@ -124,7 +131,6 @@ function App() {
     setGalleryError('')
 
     try {
-      // Fetch published photographs from the gallery table.
       const { data: photos, error } = await supabase
         .from('church_gallery')
         .select('*')
@@ -135,7 +141,6 @@ function App() {
         throw error
       }
 
-      // Generate signed URLs for private bucket images.
       const photosWithUrls = await Promise.all(
         (photos || []).map(async (photo) => {
           const path = photo.storage_path?.trim()
@@ -196,7 +201,6 @@ function App() {
         photosWithUrls.length,
         'photographs'
       )
-
     } catch (error) {
       console.error('Gallery loading failed:', error)
 
@@ -204,7 +208,6 @@ function App() {
       setGalleryError(
         error.message || 'Unable to load church gallery.'
       )
-
     } finally {
       setGalleryLoading(false)
     }
@@ -279,7 +282,6 @@ function App() {
       alert('Your booking request was submitted successfully!')
 
       form.reset()
-
     } catch (error) {
       console.error('Booking error:', error)
 
@@ -290,7 +292,7 @@ function App() {
   }
 
   // =====================================
-  // ADMIN LOGIN
+  // ADMIN LOGIN ROUTE
   // =====================================
 
   if (currentPath === '/admin') {
@@ -298,34 +300,23 @@ function App() {
   }
 
   // =====================================
-  // MEMBER PORTAL
+  // MEMBER PORTAL ROUTE
   // =====================================
 
   if (currentPath === '/member') {
-  if (authLoading) {
-    return <h2>Checking your account...</h2>
-  }
+    if (authLoading) {
+      return <h2>Checking your account...</h2>
+    }
 
-  if (passwordRecovery) {
-    return (
-      <PasswordRecovery
-        onComplete={() => setPasswordRecovery(false)}
-      />
-    )
-  }
-
-  if (session) {
-    return <MemberPortal session={session} />
-  }
-
-  return (
-    <MemberLogin
-      onAuthSuccess={() => {
-        window.location.href = '/member'
-      }}
-    />
-  )
-  }
+    if (passwordRecovery) {
+      return (
+        <PasswordRecovery
+          onComplete={() => {
+            setPasswordRecovery(false)
+          }}
+        />
+      )
+    }
 
     if (session) {
       return <MemberPortal session={session} />
@@ -795,100 +786,4 @@ function App() {
 
           <p className="eyebrow">SUPPORT THE WORK OF GOD</p>
 
-          <h2>Giving and Contributions</h2>
-
-          <p>
-            Your generosity helps support our ministry and church activities.
-          </p>
-
-          <a href="#mpesa-payment" className="button gold-button">
-            Give with M-Pesa
-          </a>
-
-        </section>
-
-        <div id="mpesa-payment">
-          <MpesaPayment />
-        </div>
-
-        {/* CONTACT */}
-
-        <section className="contact section" id="contact">
-
-          <p className="eyebrow">
-            WE WOULD LOVE TO HEAR FROM YOU
-          </p>
-
-          <h2>Visit or Contact Us</h2>
-
-          <div className="contact-details">
-
-            <p>
-              <strong>Church:</strong> FGCK Nyeri LCA, Kamakwa Branch
-            </p>
-
-            <p>
-              <strong>Location:</strong> Kamakwa, Nyeri, Kenya
-            </p>
-
-            <p>
-              <strong>Church Leader:</strong> Bishop Nelson Mbachia
-            </p>
-
-            <p>
-              <strong>Phone:</strong> +254 728399400
-            </p>
-
-            <p>
-              <strong>Sunday Service:</strong> 8:00 AM – 1:00 PM
-            </p>
-
-          </div>
-
-          <a
-            className="button whatsapp-button"
-            href="https://wa.me/254728399400"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Chat with Us on WhatsApp
-          </a>
-
-        </section>
-
-      </main>
-
-      {/* FOOTER */}
-
-      <footer>
-
-        <div className="footer-logo">
-          FGCK KAMAKWA
-        </div>
-
-        <p>Faith · Hope · Love</p>
-
-        <p>
-          © {new Date().getFullYear()} FGCK Nyeri LCA,
-          Kamakwa Branch. All rights reserved.
-        </p>
-
-      </footer>
-
-      {/* FLOATING WHATSAPP */}
-
-      <a
-        className="floating-whatsapp"
-        href="https://wa.me/254728399400"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Chat with the church on WhatsApp"
-      >
-        WhatsApp
-      </a>
-
-    </div>
-  )
-}
-
-export default App
+          <h2>Giving 
