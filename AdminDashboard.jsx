@@ -1638,3 +1638,25 @@ function AdminDashboard() {
 
           </section>
         )}
+
+              {/* FOOTER */}
+
+        <footer className="admin-footer">
+          <p>
+            © {new Date().getFullYear()} FGCK Nyeri LCA,
+            Kamakwa Branch.
+          </p>
+
+          <small>
+            Church Administration System
+          </small>
+        </footer>
+
+      </main>
+
+    </div>
+  )
+}
+
+export default AdminDashboard
+        
