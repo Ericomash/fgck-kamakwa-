@@ -1,1 +1,517 @@
 
+/* =====================================
+   FGCK KAMAKWA PREMIUM DESIGN SYSTEM
+   Version 2.0
+===================================== */
+
+:root {
+  --fgck-purple: #281638;
+  --fgck-violet: #7542A1;
+  --fgck-gold: #D6B15D;
+  --fgck-white: #FFFFFF;
+  --fgck-background: #F6F4F8;
+  --fgck-text: #292333;
+  --fgck-muted: #82798B;
+  --fgck-border: #EAE5EF;
+  --fgck-success: #16834A;
+  --fgck-warning: #A66A0B;
+  --fgck-danger: #B42335;
+  --fgck-shadow: 0 8px 28px rgba(40,22,56,.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fgck-background);
+  color: var(--fgck-text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* APPLICATION */
+
+.fgck-app {
+  min-height: 100vh;
+  background: var(--fgck-background);
+}
+
+.fgck-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.fgck-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--fgck-purple);
+  color: white;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.fgck-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  margin-bottom: 35px;
+}
+
+.fgck-brand-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--fgck-gold);
+  display: grid;
+  place-items: center;
+  color: var(--fgck-purple);
+  font-weight: 800;
+}
+
+.fgck-brand-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.fgck-brand-subtitle {
+  color: #D6B15D;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.fgck-nav-label {
+  color: #BBAAC8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 12px;
+}
+
+.fgck-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  margin: 3px 0;
+  border-radius: 10px;
+  color: #E9E1EE;
+  text-decoration: none;
+  font-size: 14px;
+  transition: .2s ease;
+}
+
+.fgck-nav-item:hover,
+.fgck-nav-item.active {
+  background: var(--fgck-violet);
+  color: white;
+}
+
+.fgck-nav-item.active {
+  border-left: 3px solid var(--fgck-gold);
+}
+
+/* MAIN CONTENT */
+
+.fgck-main {
+  flex: 1;
+  min-width: 0;
+  padding: 25px;
+}
+
+.fgck-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  background: white;
+  padding: 16px 22px;
+  border: 1px solid var(--fgck-border);
+  border-radius: 14px;
+  margin-bottom: 25px;
+}
+
+.fgck-page-title {
+  color: var(--fgck-purple);
+  font-size: 25px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.fgck-subtitle {
+  color: var(--fgck-muted);
+  font-size: 13px;
+  margin-top: 7px;
+}
+
+.fgck-content {
+  background: white;
+  border: 1px solid var(--fgck-border);
+  border-radius: 17px;
+  padding: 25px;
+  min-height: 400px;
+  box-shadow: var(--fgck-shadow);
+}
+
+/* WELCOME SECTION */
+
+.fgck-welcome {
+  background: linear-gradient(120deg, #281638, #7542A1);
+  color: white;
+  padding: 28px;
+  border-radius: 17px;
+  margin-bottom: 25px;
+  position: relative;
+  overflow: hidden;
+}
+
+.fgck-welcome h1 {
+  color: white;
+  font-size: 25px;
+  margin: 0 0 10px;
+}
+
+.fgck-welcome p {
+  color: #E9DFF0;
+  margin: 0;
+  font-size: 14px;
+}
+
+.fgck-welcome-accent {
+  color: var(--fgck-gold);
+}
+
+/* STATISTICS */
+
+.fgck-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+  margin-bottom: 25px;
+}
+
+.fgck-stat-card {
+  padding: 21px;
+  background: white;
+  border: 1px solid var(--fgck-border);
+  border-radius: 15px;
+  box-shadow: var(--fgck-shadow);
+  transition: transform .2s;
+}
+
+.fgck-stat-card:hover {
+  transform: translateY(-3px);
+}
+
+.fgck-stat-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+  background: #F3EBF8;
+  color: var(--fgck-violet);
+  display: grid;
+  place-items: center;
+  margin-bottom: 15px;
+}
+
+.fgck-stat-value {
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--fgck-purple);
+}
+
+.fgck-stat-label {
+  color: var(--fgck-muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+/* SECTION HEADINGS */
+
+.fgck-section {
+  margin-bottom: 25px;
+}
+
+.fgck-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.fgck-section-heading h2 {
+  font-size: 18px;
+  color: var(--fgck-purple);
+  margin: 0;
+}
+
+/* BUTTONS */
+
+.fgck-btn {
+  border: none;
+  padding: 12px 19px;
+  border-radius: 10px;
+  font-weight: 650;
+  transition: .2s;
+}
+
+.fgck-btn-primary {
+  background: var(--fgck-violet);
+  color: white;
+}
+
+.fgck-btn-primary:hover {
+  background: var(--fgck-purple);
+}
+
+.fgck-btn-gold {
+  background: var(--fgck-gold);
+  color: var(--fgck-purple);
+}
+
+.fgck-btn-outline {
+  border: 1px solid var(--fgck-border);
+  background: white;
+  color: var(--fgck-purple);
+}
+
+/* TABLES */
+
+.fgck-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--fgck-border);
+  border-radius: 12px;
+}
+
+.fgck-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+}
+
+.fgck-table th {
+  background: #F5F0F8;
+  color: var(--fgck-purple);
+  padding: 15px;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fgck-table td {
+  padding: 15px;
+  border-top: 1px solid var(--fgck-border);
+  font-size: 13px;
+}
+
+.fgck-table tr:hover td {
+  background: #FCFAFD;
+}
+
+/* STATUS BADGES */
+
+.fgck-badge {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fgck-approved {
+  background: #E7F6ED;
+  color: #16834A;
+}
+
+.fgck-pending {
+  background: #FFF4DA;
+  color: #A66A0B;
+}
+
+.fgck-rejected {
+  background: #FCE9EB;
+  color: #B42335;
+}
+
+/* LOGIN PAGES */
+
+.fgck-auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background:
+    radial-gradient(circle at top right, #7542A1 0%, transparent 42%),
+    var(--fgck-purple);
+}
+
+.fgck-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: white;
+  border-radius: 22px;
+  padding: 35px;
+  box-shadow: 0 20px 65px rgba(0,0,0,.2);
+}
+
+.fgck-auth-heading {
+  text-align: center;
+  color: var(--fgck-purple);
+  margin-bottom: 25px;
+}
+
+.fgck-auth-logo {
+  width: 65px;
+  height: 65px;
+  border-radius: 18px;
+  background: var(--fgck-purple);
+  color: var(--fgck-gold);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 17px;
+  font-size: 25px;
+}
+
+.fgck-field {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0 17px;
+  border: 1px solid var(--fgck-border);
+  border-radius: 10px;
+  outline: none;
+  background: #FCFBFD;
+  color: var(--fgck-text);
+}
+
+.fgck-field:focus {
+  border-color: var(--fgck-violet);
+  box-shadow: 0 0 0 3px rgba(117,66,161,.12);
+}
+
+.fgck-auth-card .fgck-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* MEMBER PROFILE */
+
+.fgck-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--fgck-border);
+  border-radius: 15px;
+  background: white;
+}
+
+.fgck-avatar {
+  width: 65px;
+  height: 65px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #F0E7F6;
+  color: var(--fgck-violet);
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+/* EMPTY STATES */
+
+.fgck-empty {
+  padding: 35px 20px;
+  text-align: center;
+  background: #FCFAFD;
+  border: 1px dashed var(--fgck-border);
+  border-radius: 13px;
+  color: var(--fgck-muted);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media(max-width: 1050px) {
+  .fgck-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media(max-width: 768px) {
+  .fgck-layout {
+    display: block;
+  }
+
+  .fgck-sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 13px;
+  }
+
+  .fgck-brand {
+    margin-bottom: 12px;
+  }
+
+  .fgck-nav-label {
+    display: none;
+  }
+
+  .fgck-main {
+    padding: 13px;
+  }
+
+  .fgck-content {
+    padding: 16px;
+  }
+
+  .fgck-topbar {
+    padding: 13px;
+  }
+
+  .fgck-page-title {
+    font-size: 20px;
+  }
+
+  .fgck-welcome {
+    padding: 21px;
+  }
+
+  .fgck-stats {
+    gap: 10px;
+  }
+
+  .fgck-stat-card {
+    padding: 14px;
+  }
+
+  .fgck-stat-value {
+    font-size: 22px;
+  }
+
+  .fgck-auth-card {
+    padding: 25px 20px;
+  }
+}
+
+@media(max-width: 380px) {
+  .fgck-stats {
+    grid-template-columns: 1fr;
+  }
+}
